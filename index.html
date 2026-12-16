@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taskflow — To-Do App</title>
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">✓</span>
+        <div>
+          <h1>Taskflow</h1>
+          <p class="subtitle">Stay organized, focused, and on schedule</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="export-btn" class="btn btn-ghost" title="Export tasks as JSON">
+          Export
+        </button>
+        <label class="btn btn-ghost import-label" title="Import tasks from JSON">
+          Import
+          <input type="file" id="import-input" accept="application/json,.json" hidden>
+        </label>
+        <button type="button" id="theme-toggle" class="btn btn-ghost" aria-label="Toggle color theme" title="Toggle light/dark theme">
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Summary & Progress -->
+      <section class="stats-card" aria-label="Task summary">
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-value" id="stat-total">0</span>
+            <span class="stat-label">Total</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" id="stat-active">0</span>
+            <span class="stat-label">Active</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" id="stat-completed">0</span>
+            <span class="stat-label">Completed</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value stat-overdue" id="stat-overdue">0</span>
+            <span class="stat-label">Overdue</span>
+          </div>
+        </div>
+        <div class="progress-wrapper" aria-label="Completion progress">
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progress-fill" style="width: 0%"></div>
+          </div>
+          <span class="progress-text" id="progress-text">0% complete</span>
+        </div>
+      </section>
+
+      <!-- Add Task Form -->
+      <section class="composer-card" aria-label="Add a new task">
+        <form id="task-form" class="task-form" novalidate>
+          <div class="form-row-primary">
+            <input
+              type="text"
+              id="task-title"
+              class="input input-lg"
+              placeholder="What needs to be done? (Press 'n' to focus)"
+              maxlength="160"
+              required
+              autocomplete="off"
+              aria-label="Task title"
+            >
+            <button type="submit" class="btn btn-primary">Add Task</button>
+          </div>
+
+          <div class="form-row-meta">
+            <div class="field-group">
+              <label for="task-priority">Priority</label>
+              <select id="task-priority" class="input input-sm">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="task-due">Due date</label>
+              <input type="date" id="task-due" class="input input-sm">
+            </div>
+
+            <div class="field-group field-grow">
+              <label for="task-tags">Tags (comma-separated)</label>
+              <input
+                type="text"
+                id="task-tags"
+                class="input input-sm"
+                placeholder="e.g. work, urgent"
+                maxlength="80"
+                autocomplete="off"
+              >
+            </div>
+          </div>
+
+          <div class="form-row-notes">
+            <textarea
+              id="task-notes"
+              class="input input-sm"
+              rows="2"
+              placeholder="Optional notes or details..."
+              maxlength="500"
+              aria-label="Task notes"
+            ></textarea>
+          </div>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <!-- Toolbar: Search, Filters, Sort -->
+      <section class="toolbar" aria-label="Filter and sort tasks">
+        <div class="search-box">
+          <input
+            type="search"
+            id="search-input"
+            class="input"
+            placeholder="Search tasks, notes, or tags... (Press '/')"
+            aria-label="Search tasks"
+          >
+        </div>
+
+        <div class="filter-pills" role="group" aria-label="Filter by status">
+          <button type="button" class="pill active" data-filter="all">All</button>
+          <button type="button" class="pill" data-filter="active">Active</button>
+          <button type="button" class="pill" data-filter="completed">Completed</button>
+        </div>
+
+        <div class="toolbar-selects">
+          <select id="priority-filter" class="input input-sm" aria-label="Filter by priority">
+            <option value="all">All priorities</option>
+            <option value="high">High priority</option>
+            <option value="medium">Medium priority</option>
+            <option value="low">Low priority</option>
+          </select>
+
+          <select id="tag-filter" class="input input-sm" aria-label="Filter by tag">
+            <option value="all">All tags</option>
+          </select>
+
+          <select id="sort-select" class="input input-sm" aria-label="Sort tasks">
+            <option value="manual">Manual order</option>
+            <option value="created-desc">Newest first</option>
+            <option value="due-asc">Due date (soonest)</option>
+            <option value="priority-desc">Priority (high to low)</option>
+            <option value="alpha-asc">Title (A–Z)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Bulk Actions -->
+      <div class="bulk-bar" id="bulk-bar">
+        <span class="results-count" id="results-count">Showing 0 tasks</span>
+        <div class="bulk-actions">
+          <button type="button" id="toggle-all-btn" class="btn btn-ghost btn-sm">Toggle all</button>
+          <button type="button" id="clear-completed-btn" class="btn btn-ghost btn-sm btn-danger-text">
+            Clear completed
+          </button>
+        </div>
+      </div>
+
+      <!-- Task List -->
+      <ul id="task-list" class="task-list" aria-live="polite"></ul>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="empty-state" hidden>
+        <div class="empty-icon" aria-hidden="true">📝</div>
+        <h2 id="empty-title">No tasks yet</h2>
+        <p id="empty-description">Add your first task above to get started.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Edit Task Modal -->
+  <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-dialog-title">
+    <form id="edit-form" class="edit-form" method="dialog" novalidate>
+      <div class="dialog-header">
+        <h2 id="edit-dialog-title">Edit Task</h2>
+        <button type="button" id="edit-cancel-x" class="btn btn-ghost btn-sm" aria-label="Close dialog">✕</button>
+      </div>
+
+      <input type="hidden" id="edit-id">
+
+      <div class="dialog-field">
+        <label for="edit-title">Title</label>
+        <input type="text" id="edit-title" class="input" maxlength="160" required>
+      </div>
+
+      <div class="dialog-row">
+        <div class="dialog-field">
+          <label for="edit-priority">Priority</label>
+          <select id="edit-priority" class="input">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+        <div class="dialog-field">
+          <label for="edit-due">Due date</label>
+          <input type="date" id="edit-due" class="input">
+        </div>
+      </div>
+
+      <div class="dialog-field">
+        <label for="edit-tags">Tags (comma-separated)</label>
+        <input type="text" id="edit-tags" class="input" maxlength="80">
+      </div>
+
+      <div class="dialog-field">
+        <label for="edit-notes">Notes</label>
+        <textarea id="edit-notes" class="input" rows="3" maxlength="500"></textarea>
+      </div>
+
+      <p class="form-error" id="edit-error" role="alert" hidden></p>
+
+      <div class="dialog-footer">
+        <button type="button" id="edit-cancel-btn" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Undo / Status Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-message"></span>
+    <button type="button" id="toast-undo-btn" class="btn btn-toast" hidden>Undo</button>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
